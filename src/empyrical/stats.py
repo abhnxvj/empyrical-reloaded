@@ -975,7 +975,44 @@ def excess_sharpe(returns, factor_returns, out=None):
     return out
 
 
-roll_excess_sharpe = _create_binary_vectorized_roll_function(excess_sharpe)
+_roll_excess_sharpe = _create_binary_vectorized_roll_function(excess_sharpe)
+
+
+def roll_excess_sharpe(lhs, rhs, window, out=None, **kwargs):
+    """Compute excess Sharpe over a rolling window.
+
+    Parameters
+    ----------
+    lhs : pd.Series or np.ndarray
+        Noncumulative strategy returns.
+    rhs : pd.Series or np.ndarray
+        Noncumulative benchmark returns.
+    window : int
+        Maximum number of rows in each window.
+    out : array-like, optional
+        Output buffer. Its length must match the number of aligned windows.
+    **kwargs
+        Forwarded to :func:`excess_sharpe`.
+
+    Returns
+    -------
+    pd.Series or np.ndarray
+        Rolling excess Sharpe, indexed by each window's final row for Series
+        input when no output buffer is supplied.
+
+    Notes
+    -----
+    Two Series are aligned on the union of their labels before windows are
+    formed, as in :func:`roll_alpha_beta`. Unmatched dates occupy a row but
+    are excluded from the mean and sample standard deviation. A window with
+    fewer than two observed return pairs has an undefined result (NaN).
+    If fewer than ``window`` aligned rows exist, they form a single window.
+    Inputs involving an ndarray retain positional pairing.
+    """
+    if isinstance(lhs, pd.Series) and isinstance(rhs, pd.Series):
+        lhs, rhs = _aligned_series(lhs, rhs)
+
+    return _roll_excess_sharpe(lhs, rhs, window=window, out=out, **kwargs)
 
 
 def alpha_beta(
